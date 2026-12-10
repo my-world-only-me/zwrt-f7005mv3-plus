@@ -81,13 +81,14 @@ plus 版打包后校验 4 个包、full 版校验 12 个包（含内核 BTF）�
 
 ## 已验证
 
-| run | 上游 | 结果 | 耗时 |
-|---|---|---|---|
-| [#1](https://github.com/my-world-only-me/zwrt-f7005mv3-plus/actions/runs/48527962181) | `fxfall/ZWRT@45e64f2` | ✅ 全绿，已发 Release | 1h28m |
-| [#3](https://github.com/my-world-only-me/zwrt-f7005mv3-plus/actions/runs/48548600519) | `fxfall/ZWRT@f85cb71` | ✅ 全绿，已发 Release | 50m |
+| run | 分支 | 上游 | 结果 | 耗时 |
+|---|---|---|---|---|
+| [#1](https://github.com/my-world-only-me/zwrt-f7005mv3-plus/actions/runs/48527962181) | `main` | `fxfall/ZWRT@45e64f2` | ✅ 全绿，已发 Release | 1h28m |
+| [#3](https://github.com/my-world-only-me/zwrt-f7005mv3-plus/actions/runs/48548600519) | `main` | `fxfall/ZWRT@f85cb71` | ✅ 全绿，已发 Release | 50m |
+| [#1](https://github.com/my-world-only-me/zwrt-f7005mv3-plus/actions/runs/48560040812) | `full` | `fxfall/ZWRT@7e5ef9d` | ✅ 全绿，已发 Release | 1h41m |
 
-产物 `immortalwrt-zte-zx279133-zte_f7005mv3-squashfs-sysupgrade.bin` 约 15.4 MB，
-manifest 实测包含：
+plus 版产物 `*squashfs-sysupgrade.bin` 约 15.4 MB，full 版约 27.2 MB（多 6 个插件 + BTF）。
+plus 版 manifest 实测包含：
 
 ```
 luci-app-oxidns - 0.1.0-r1
@@ -95,6 +96,19 @@ luci-i18n-oxidns-zh-cn - 0
 luci-theme-maofan - 1.2.0-r1
 luci-theme-7dollar - 1.0.21-r1
 ```
+
+full 版 manifest 实测包含（12 个目标包，另含 2 个自动带入的中文语言包）：
+
+```
+luci-app-zte-iptv - 2.0.0-r10      zte-iptv-omcproxy - 1.0.0-r2
+zte-iptv-msd - 1.0.0-r3            luci-app-prism - 2.0.0-r12
+luci-app-flowproxy - 1.0.3-r15     dae - 2.1.1-r2
+mcfast - 1                         luci-app-lumen - 1.2.1-r4
+luci-app-oxidns - 0.1.0-r1         luci-i18n-oxidns-zh-cn - 0
+luci-theme-maofan - 1.2.0-r1       luci-theme-7dollar - 1.0.21-r1
+```
+
+full 版构建日志同时确认内核 `CONFIG_DEBUG_INFO_BTF=y` 已落地（dae / mcfast 的 eBPF 依赖它）。
 
 ## 刷机红线
 
