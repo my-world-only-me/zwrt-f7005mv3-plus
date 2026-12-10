@@ -6,6 +6,29 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 工作流骨架来自 [NARIO520/zwrt-f7005mv3](https://github.com/NARIO520/zwrt-f7005mv3)，
 插件与主题以**源码包**形式从各自上游仓库动态拉取，编译进固件（不是刷完机再 opkg install）。
 
+## 两个分支，两个版本
+
+| 分支 | 工作流 | 内容 | Release tag |
+|---|---|---|---|
+| `main` | `build-f7005mv3-plus.yml` | 上游默认配置 + OxiDNS + MaoFan/7Dollar | `zwrt-F7005MV3-plus-<日期>-<sha>` |
+| `full` | `build-f7005mv3-full.yml` | 上游 **full** 的 6 个插件 + OxiDNS + MaoFan/7Dollar | `zwrt-F7005MV3-full-<日期>-<sha>` |
+
+两个工作流的 `push` 触发**按分支隔离**（plus 只听 `main`，full 只听 `full`），
+所以往哪个分支推代码，就只出哪个版本的镜像，互不覆盖。
+
+full 版比 plus 版多出来的 6 个插件（都是上游树内置包，无 feed、无源码改动）：
+
+- `luci-app-zte-iptv` + `zte-iptv-omcproxy` + `zte-iptv-msd` — ZTE IPTV（二层桥 / fw4 组播代理 / MSD Hub）
+- `luci-app-prism` — 轻量透明代理 + NPU TUN 直通
+- `luci-app-flowproxy` — 流量分流
+- `dae` — eBPF 透明代理
+- `mcfast` — 组播入口 eBPF 快转
+- `luci-app-lumen` — 轻量纯 C 边缘网关（DNS/DDNS/ACME/TLS 反代/中继）
+
+full 版为支持 eBPF 额外启用宿主 LLVM 工具链（`CONFIG_BPF_TOOLCHAIN_HOST`，避免源码编译 LLVM）
+与内核 `CONFIG_DEBUG_INFO_BTF`；编译后会校验 manifest 里 12 个包全部进镜像、内核 BTF 已落地，缺一即失败。
+
+
 ## 机型信息
 
 | 项 | 值 |
@@ -40,11 +63,11 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 
 ## 触发方式
 
-- **Actions → Build ZWRT F7005MV3 plus → Run workflow**
-- 编译成功后自动发布到 **Releases**，tag 形如 `zwrt-F7005MV3-plus-<日期>-<上游短 SHA>`；
-  同名 tag 重复构建会覆盖资产。
+- 在 `main` 分支：**Actions → Build ZWRT F7005MV3 plus → Run workflow**
+- 在 `full` 分支：**Actions → Build ZWRT F7005MV3 full → Run workflow**
+- 编译成功后自动发布到 **Releases**，tag 见上面的分支表；同名 tag 重复构建会覆盖资产。
 - `tag` 输入可选：留空自动生成，填了就用你的 tag。
-- 修改 `.md` 或工作流文件本身不会触发构建。
+- 修改 `.md` 或工作流文件本身不会触发构建（`paths-ignore`）。
 
 ## 产物
 
@@ -54,8 +77,7 @@ GitHub Actions 在线编译 [fxfall/ZWRT](https://github.com/fxfall/ZWRT) 的 **
 - `*initramfs.itb` — 内存引导（TTL / TFTP 救砖用）
 - `sha256sums`、`*manifest`、`profiles.json`
 
-工作流会在打包后校验 `manifest` 里 4 个包全部进镜像（`luci-app-oxidns`、`luci-i18n-oxidns-zh-cn`、
-`luci-theme-maofan`、`luci-theme-7dollar`），缺一个就判构建失败。
+plus 版打包后校验 4 个包、full 版校验 12 个包（含内核 BTF）是否真的进了镜像，缺一个就判构建失败。
 
 ## 已验证
 
